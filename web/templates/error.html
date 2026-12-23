@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Page indisponible · WebScan Lab{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ 'Cette page n’existe pas' if error.code == 404 else 'La demande n’a pas pu aboutir' }}</h1>
+  <p class="lede">{{ 'Le lien est peut-être ancien, ou l’application a été redémarrée.' if error.code == 404 else error.description }}</p>
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Revenir à l’accueil</a>
+</section>
+{% endblock %}

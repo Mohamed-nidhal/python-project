@@ -1,103 +1,86 @@
 {% extends "base.html" %}
-{% block title %}Nouveau scan · WebScan Lab{% endblock %}
-
+{% block title %}Analyser un site · WebScan Lab{% endblock %}
 {% block flashes %}{% endblock %}
 
 {% block content %}
 {% set errors = get_flashed_messages(category_filter=["error"]) %}
-<div class="layout">
-  <form method="post" action="{{ url_for('scan') }}" class="main" id="scan-form">
-    <h1>Nouveau scan</h1>
-    <p class="lede">Indiquez l’adresse de l’application de test, choisissez les modules à exécuter, puis lancez l’analyse.</p>
+<div class="hero">
+  <h1>Votre site de test est-il bien protégé&nbsp;?</h1>
+  <p class="lede">Donnez son adresse. WebScan Lab visite ses pages, cherche les failles courantes et vous explique quoi corriger, en termes simples.</p>
+</div>
 
-    <div class="field {% if errors %}has-error{% endif %}">
-      <label for="url">Adresse de la cible</label>
-      <input type="text" id="url" name="url" value="{{ last_url }}" {% if errors %}aria-invalid="true" autofocus{% endif %}
-             placeholder="http://192.168.56.101/dvwa/" autocomplete="off" spellcheck="false" required>
-      {% if errors %}
-        {% for e in errors %}<p class="field-error" role="alert">{{ e }}</p>{% endfor %}
-      {% else %}
-        <p class="hint">Adresse locale ou privée uniquement. Les sites publics sont refusés.</p>
-      {% endif %}
+<form method="post" action="{{ url_for('scan') }}" class="card narrow-wide" id="scan-form">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+  <div class="field {% if errors %}has-error{% endif %}">
+    <label for="url"><span class="num">1</span> Quelle application voulez-vous vérifier&nbsp;?</label>
+    <input type="text" id="url" name="url" value="{{ last_url }}" {% if errors %}aria-invalid="true" autofocus{% endif %}
+           placeholder="Par exemple : http://localhost/dvwa/" autocomplete="off" spellcheck="false">
+    {% for e in errors %}<p class="field-error" role="alert">{{ e }}</p>
+    {% else %}<p class="hint">Une adresse sur votre ordinateur ou votre réseau local. Les sites publics sont refusés, pour votre sécurité comme pour la leur.</p>{% endfor %}
+  </div>
+
+  <fieldset class="field">
+    <legend><span class="num">2</span> Que voulez-vous vérifier&nbsp;?</legend>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="mode" value="full" checked>
+        <span><b>Analyse complète</b><small>Toutes les vérifications, avec des tests d’attaque sans danger.</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="passive">
+        <span><b>Vérification douce</b><small>Aucun test d’attaque : pages, protections et cookies.</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="custom">
+        <span><b>Je choisis</b><small>Cochez vous-même les vérifications.</small></span></label>
     </div>
+    <ul class="module-list" id="modules" hidden>
+      {% for f in filters %}
+        <li><label class="module">
+          <input type="checkbox" name="filters" value="{{ f.id }}" checked>
+          <span><span class="module-name">{{ f.label }}</span><span class="module-desc">{{ f.description }}</span></span>
+        </label></li>
+      {% endfor %}
+    </ul>
+  </fieldset>
 
-    <fieldset class="modules">
-      <div class="modules-head">
-        <legend>Modules</legend>
-        <button type="button" class="text-btn" id="toggle-all">Tout sélectionner</button>
-      </div>
-
-      <ul class="module-list">
-        {% for f in filters %}
-          <li>
-            <label class="module">
-              <input type="checkbox" name="filters" value="{{ f.id }}" {% if f.implemented %}checked{% endif %}>
-              <span class="module-body">
-                <span class="module-name">{{ f.label }}</span>
-                <span class="module-desc">{{ f.description }}</span>
-              </span>
-              <span class="state {{ 'state-ready' if f.implemented else 'state-dev' }}">
-                {{ 'Disponible' if f.implemented else 'En développement' }}
-              </span>
-            </label>
-          </li>
-        {% endfor %}
-      </ul>
-    </fieldset>
-
-    <div class="actions">
-      <button type="submit" class="btn-primary" id="submit">Lancer le scan</button>
-      <span class="actions-note" id="selected-count"></span>
+  <details class="options">
+    <summary>Réglages avancés (facultatif)</summary>
+    <label class="check"><input type="checkbox" name="dvwa_login"> C’est DVWA : connectez-vous pour moi avec le compte par défaut</label>
+    <label class="check"><input type="checkbox" name="include_post"> Tester aussi les formulaires d’envoi (POST)
+      <span class="warn">peut enregistrer des données sur le site</span></label>
+    <div class="field">
+      <label for="cookie">Cookie de session, si le site demande une connexion</label>
+      <input type="text" id="cookie" name="cookie" placeholder="PHPSESSID=…; security=low" autocomplete="off" spellcheck="false">
     </div>
+    <div class="grid-4">
+      <label>Pause entre requêtes (s)<input type="number" name="delay" min="0.05" max="5" step="0.05" value="{{ settings.REQUEST_DELAY }}"></label>
+      <label>Attente maximale (s)<input type="number" name="timeout" min="1" max="30" step="1" value="{{ settings.REQUEST_TIMEOUT }}"></label>
+      <label>Requêtes au plus<input type="number" name="max_requests" min="10" max="2000" value="{{ settings.MAX_REQUESTS }}"></label>
+      <label>Pages au plus<input type="number" name="max_pages" min="1" max="200" value="{{ settings.MAX_PAGES }}"></label>
+    </div>
+  </details>
+
+  <div class="actions">
+    <button type="submit" class="btn btn-primary btn-big">Lancer l’analyse</button>
+  </div>
+</form>
+
+<div class="cards-2">
+  <form method="post" action="{{ url_for('scan') }}" class="card">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <h2>Pas encore d’application à tester&nbsp;?</h2>
+    <p>Essayez sur notre site d’entraînement, volontairement fragile. Rien à installer.</p>
+    <button type="submit" name="practice" value="1" class="btn">Essayer en un clic</button>
   </form>
-
-  <aside class="side">
-    <section>
-      <h2>Cibles autorisées</h2>
-      <ul class="plain">
-        {% for h in allowed_hosts %}<li><code>{{ h }}</code></li>{% endfor %}
-        <li>Toute adresse IP privée<br><span class="muted">10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16</span></li>
-      </ul>
-    </section>
-
-    <section>
-      <h2>Paramètres du scan</h2>
-      <dl class="specs">
-        <dt>Délai d’attente</dt><dd>{{ settings.REQUEST_TIMEOUT }} s</dd>
-        <dt>Pause entre requêtes</dt><dd>{{ settings.REQUEST_DELAY|string|replace('.', ',') }} s</dd>
-        <dt>Pages explorées au plus</dt><dd>{{ settings.MAX_PAGES }}</dd>
-      </dl>
-      <p class="muted small">Modifiables dans <code>config.py</code>.</p>
-    </section>
-  </aside>
+  <section class="card">
+    <h2>Voir le pare-feu en action</h2>
+    <p>La même attaque, sans puis avec le pare-feu intelligent. La différence parle d’elle-même.</p>
+    <a class="btn" href="{{ url_for('demonstration') }}">Ouvrir la démonstration</a>
+  </section>
 </div>
 
 <script>
-  const boxes = [...document.querySelectorAll('input[name="filters"]')];
-  const toggle = document.getElementById('toggle-all');
-  const count = document.getElementById('selected-count');
-
-  function refresh() {
-    const n = boxes.filter(b => b.checked).length;
-    count.textContent = n === 0 ? 'Aucun module sélectionné'
-                      : n === 1 ? '1 module sélectionné'
-                      : n + ' modules sélectionnés';
-    toggle.textContent = n === boxes.length ? 'Tout désélectionner' : 'Tout sélectionner';
-  }
-
-  toggle.addEventListener('click', () => {
-    const all = boxes.every(b => b.checked);
-    boxes.forEach(b => b.checked = !all);
-    refresh();
-  });
-  boxes.forEach(b => b.addEventListener('change', refresh));
-  refresh();
-
-  document.getElementById('scan-form').addEventListener('submit', () => {
-    const btn = document.getElementById('submit');
-    btn.disabled = true;
-    btn.classList.add('is-busy');
-    btn.textContent = 'Scan en cours';
-  });
+  const modules = document.getElementById('modules');
+  const modes = [...document.querySelectorAll('input[name="mode"]')];
+  const show = () => { modules.hidden = !modes.some(m => m.checked && m.value === 'custom'); };
+  modes.forEach(m => m.addEventListener('change', show));
+  window.addEventListener('pageshow', show);
 </script>
 {% endblock %}

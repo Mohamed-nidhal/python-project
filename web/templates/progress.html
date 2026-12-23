@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Analyse en cours · WebScan Lab{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+  <h1 id="title">Analyse en cours…</h1>
+  <p class="lede">Cela prend en général moins d’une minute. Vous pouvez laisser cette page ouverte.</p>
+  <p><code class="loc">{{ job.target }}</code></p>
+  <ol class="steps">
+    {% for m in job.modules %}<li data-id="{{ m.id }}">{{ m.label }}</li>{% endfor %}
+  </ol>
+  <p class="muted" aria-live="polite"><span id="count">0</span> requête(s) envoyée(s)</p>
+  <p class="field-error" id="error" role="alert"></p>
+</section>
+
+<script>
+  const steps = [...document.querySelectorAll('.steps li')];
+  async function poll() {
+    try {
+      const job = await (await fetch({{ url_for("job_status", job_id=job_id)|tojson }})).json();
+      document.getElementById('count').textContent = job.requests;
+      const current = steps.findIndex(s => s.dataset.id === job.module);
+      steps.forEach((s, i) => { s.className = i < current ? 'done' : i === current ? 'running' : ''; });
+      if (job.state === 'done') { location.replace({{ done_url|tojson }}); return; }
+      if (job.state === 'error') {
+        document.getElementById('title').textContent = 'L’analyse s’est arrêtée';
+        document.getElementById('error').textContent = job.error;
+        return;
+      }
+    } catch (e) { /* nouvel essai au prochain passage */ }
+    setTimeout(poll, 700);
+  }
+  poll();
+</script>
+{% endblock %}

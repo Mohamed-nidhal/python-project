@@ -2,14 +2,19 @@
 
 from dataclasses import dataclass, field
 
+# Niveaux de gravité, du plus grave au moins grave.
+SEVERITIES = ["critique", "élevée", "moyenne", "faible", "info"]
+
 
 @dataclass
 class Finding:
-    """Un constat produit par un filtre (sera repris dans le rapport HTML)."""
+    """Un constat produit par un filtre (repris dans le rapport HTML)."""
     title: str
-    severity: str = "info"       # info | faible | moyenne | élevée | critique
+    severity: str = "info"       # voir SEVERITIES
     detail: str = ""
     location: str = ""
+    recommendation: str = ""
+    evidence: str = ""           # charge envoyée ou preuve observée
 
 
 @dataclass
@@ -20,6 +25,7 @@ class FilterResult:
     status: str = "todo"         # todo | ok | error
     message: str = ""
     findings: list = field(default_factory=list)
+    data: dict = field(default_factory=dict)   # tableaux propres au module
 
 
 class BaseFilter:
@@ -34,13 +40,9 @@ class BaseFilter:
     implemented = False          # passer à True quand run() est codé
 
     def run(self, target, context):
-        return FilterResult(
-            filter_id=self.id,
-            label=self.label,
-            status="todo",
-            message="Pas encore implémenté.",
-        )
+        return self.result("todo", "Pas encore implémenté.")
 
-    def result(self, status="ok", message="", findings=None):
+    def result(self, status="ok", message="", findings=None, data=None):
         """Raccourci pour construire un FilterResult."""
-        return FilterResult(self.id, self.label, status, message, findings or [])
+        return FilterResult(self.id, self.label, status, message,
+                            findings or [], data or {})

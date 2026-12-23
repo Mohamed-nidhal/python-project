@@ -1,0 +1,13 @@
+<div class="table-wrap"><table class="matrix">
+  <thead><tr><th></th><th>Prédit légitime</th><th>Prédit malveillante</th></tr></thead>
+  <tbody>
+    <tr><th>Réellement légitime</th><td class="good">{{ m.tn }}</td><td class="bad">{{ m.fp }}</td></tr>
+    <tr><th>Réellement malveillante</th><td class="bad">{{ m.fn }}</td><td class="good">{{ m.tp }}</td></tr>
+  </tbody>
+</table></div>
+<p class="small">
+  Blocage <b>{{ ('%.1f %%'|format(m.block_rate * 100))|replace('.', ',') }}</b> ·
+  fausses alertes <b>{{ ('%.1f %%'|format(m.false_alarm_rate * 100))|replace('.', ',') }}</b> ·
+  précision <b>{{ ('%.1f %%'|format(m.precision * 100))|replace('.', ',') }}</b> ·
+  score F1 <b>{{ ('%.1f %%'|format(m.f1 * 100))|replace('.', ',') }}</b>
+</p>

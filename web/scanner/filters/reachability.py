@@ -1,9 +1,4 @@
-"""Filtre d'exemple, déjà fonctionnel : la cible répond-elle ?
-
-Il sert de modèle pour coder les autres filtres.
-"""
-
-import requests
+"""La cible répond-elle ? Relève aussi la bannière du serveur."""
 
 from . import register
 from .base import BaseFilter, Finding
@@ -17,14 +12,13 @@ class ReachabilityFilter(BaseFilter):
     implemented = True
 
     def run(self, target, context):
-        try:
-            resp = requests.get(target, timeout=context["timeout"])
-        except requests.RequestException as exc:
-            return self.result("error", f"Cible injoignable : {exc.__class__.__name__}")
-
+        response = context["client"].get(target)
+        if response is None:
+            return self.result("error", "Cible injoignable.")
+        server = response.headers.get("Server", "non communiqué")
         finding = Finding(
-            title=f"HTTP {resp.status_code}",
-            detail=f"Serveur : {resp.headers.get('Server', 'non communiqué')}",
-            location=resp.url,
+            title=f"La cible répond (HTTP {response.status_code})",
+            detail=f"Serveur : {server}",
+            location=response.url,
         )
         return self.result("ok", "La cible répond.", [finding])

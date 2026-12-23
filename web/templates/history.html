@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Historique · WebScan Lab{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Mes analyses</h1>
+  {% if scans %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Cible</th><th>Requêtes</th><th>Constats</th><th></th></tr></thead>
+      <tbody>{% for s in scans %}
+        <tr>
+          <td>{{ s.started_at }}</td>
+          <td><code class="loc">{{ s.target }}</code></td>
+          <td>{{ s.request_count }}</td>
+          <td>{% for sev, n in s.counts.items() if n %}<span class="sev-tag sev-{{ sev }}">{{ n }} {{ sev }}</span> {% else %}aucun{% endfor %}</td>
+          <td><a href="{{ url_for('show_report', scan_id=s.id) }}">Ouvrir</a></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <p class="lede">Vous n’avez pas encore d’analyse. <a href="{{ url_for('index') }}">Lancer la première</a></p>
+  {% endif %}
+</section>
+{% endblock %}

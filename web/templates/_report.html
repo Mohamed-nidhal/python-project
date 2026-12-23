@@ -1,0 +1,102 @@
+{# Corps du rapport, partagé par l'interface et le fichier HTML exporté. #}
+{% set status_label = {'ok': 'Terminé', 'error': 'Échec', 'todo': 'Non implémenté'} %}
+{% set plain = {
+  'sqli': 'En clair : une injection SQL permet à un visiteur de manipuler la base de données en écrivant du code dans un champ.',
+  'xss': 'En clair : un XSS réfléchi permet de faire exécuter du code dans le navigateur d’une personne qui clique sur un lien piégé.',
+  'headers': 'En clair : ces réglages demandent au navigateur de protéger vos visiteurs. Ils sont simples à ajouter.',
+  'waf': 'En clair : voici la part des attaques que le pare-feu intelligent aurait arrêtées.'} %}
+{% macro pct(value) %}{{ '—' if value is none else ('%.1f %%'|format(value * 100))|replace('.', ',') }}{% endmacro %}
+
+<header class="card">
+  <h1>Rapport de scan</h1>
+  {% include "_summary.html" %}
+  <dl class="meta">
+    <div><dt>Cible</dt><dd><code>{{ report.target }}</code></dd></div>
+    <div><dt>Date</dt><dd>{{ report.started_at }}</dd></div>
+    <div><dt>Durée</dt><dd>{{ ('%.1f'|format(report.duration))|replace('.', ',') }} s</dd></div>
+    <div><dt>Requêtes envoyées</dt><dd>{{ report.request_count }}</dd></div>
+  </dl>
+  {% for n in report.notices %}<p class="small">{{ n }}</p>{% endfor %}
+</header>
+
+<section class="summary" aria-label="Constats par gravité">
+  {% for sev in ['critique', 'élevée', 'moyenne', 'faible', 'info'] %}
+    <div class="sum sev-{{ sev }} {% if not report.counts[sev] %}is-zero{% endif %}">
+      <span class="sum-n">{{ report.counts[sev] }}</span><span class="sum-l">{{ sev|capitalize }}</span>
+    </div>
+  {% endfor %}
+</section>
+
+{% for r in report.results %}
+  <section class="card module-report">
+    <div class="row-head">
+      <h2>{{ r.label }}</h2>
+      <span class="status status-{{ r.status }}">{{ status_label[r.status] }}</span>
+    </div>
+    <p class="small">{{ r.message }}</p>
+    {% if plain.get(r.filter_id) %}<p class="plain-words">{{ plain[r.filter_id] }}</p>{% endif %}
+
+    {% if r.filter_id == 'waf' and r.data %}
+      <div class="stats">
+        <div><span class="stat-n">{{ pct(r.data.block_rate) }}</span><span>Taux de blocage des charges ({{ r.data.blocked }}/{{ r.data.attacks }})</span></div>
+        <div><span class="stat-n">{{ pct(r.data.false_alarm_rate) }}</span><span>Fausses alertes sur les requêtes légitimes ({{ r.data.false_alarms }}/{{ r.data.legit }})</span></div>
+      </div>
+      {% for kind, s in r.data.by_kind.items() %}
+        <div class="bar-row"><span>{{ 'Injection SQL' if kind == 'sqli' else 'XSS' }}</span>
+          <span class="bar"><i style="width: {{ (100 * s.blocked / s.total)|round(1) }}%"></i></span>
+          <span>{{ s.blocked }}/{{ s.total }}</span></div>
+      {% endfor %}
+      {% for title, rows in [('Charges non bloquées', r.data.missed), ('Requêtes légitimes bloquées', r.data.flagged_legit)] %}
+        {% if rows %}
+          <details><summary>{{ title }} ({{ rows|length }} affichée(s))</summary>
+            <ul class="plain">{% for q in rows %}<li><code class="loc">{{ q.method }} {{ q.url }} {{ q.body }}</code> <span class="muted">score {{ '%.2f'|format(q.score) }}</span></li>{% endfor %}</ul>
+          </details>
+        {% endif %}
+      {% endfor %}
+      {% set m = r.data.model %}
+      <h3>Évaluation du modèle (validation croisée, {{ m.size }} requêtes étiquetées)</h3>
+      {% include "_matrix.html" %}
+    {% endif %}
+
+    {% if r.data.pages %}
+      <details><summary>Pages explorées ({{ r.data.pages|length }})</summary>
+        <ul class="plain">{% for p in r.data.pages %}<li><span class="muted">{{ p.status }}</span> <code class="loc">{{ p.url }}</code> {{ p.title }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    {% if r.data.forms %}
+      <details><summary>Formulaires détectés ({{ r.data.forms|length }})</summary>
+        <ul class="plain">{% for f in r.data.forms %}<li><b>{{ f.method }}</b> <code class="loc">{{ f.action }}</code> · champs : {{ f.fields|map(attribute='name')|join(', ') }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+
+    {% for f in r.findings %}
+      <article class="finding sev-{{ f.severity }}">
+        <div><span class="sev-tag">{{ f.severity|capitalize }}</span> <b>{{ f.title }}</b></div>
+        {% if f.detail %}<p>{{ f.detail }}</p>{% endif %}
+        {% if f.location %}<p><code class="loc">{{ f.location }}</code></p>{% endif %}
+        {% if f.evidence %}<p class="small">Charge envoyée : <code class="loc">{{ f.evidence }}</code></p>{% endif %}
+        {% if f.recommendation %}<p class="small"><b>Correction :</b> {{ f.recommendation }}</p>{% endif %}
+      </article>
+    {% else %}
+      {% if r.status == 'ok' and r.filter_id not in ['waf', 'crawler'] %}<p class="small muted">Aucun constat pour ce module.</p>{% endif %}
+    {% endfor %}
+  </section>
+{% endfor %}
+
+<section class="card module-report">
+  <h2>Tests effectués</h2>
+  <details><summary>Journal des {{ report.requests|length }} requêtes</summary>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Type</th><th>Méthode</th><th>Requête</th><th>Statut</th></tr></thead>
+      <tbody>{% for q in report.requests %}
+        <tr><td>{{ q.kind }}</td><td>{{ q.method }}</td><td><code class="loc">{{ q.url }} {{ q.body if q.kind != 'legitime' else '' }}</code></td><td>{{ q.status or '—' }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% if report.warnings %}
+    <details><summary>Avertissements ({{ report.warnings|length }})</summary>
+      <ul class="plain">{% for w in report.warnings %}<li class="small">{{ w }}</li>{% endfor %}</ul>
+    </details>
+  {% endif %}
+  <p class="small muted">Les constats sont des indices à confirmer manuellement, pas des preuves d’exploitation.</p>
+</section>

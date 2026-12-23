@@ -15,7 +15,18 @@ def validate_target(url, allowed_hosts):
     if not url:
         raise TargetError("Saisissez l’adresse de la cible.")
 
-    parsed = urlparse(url)
+    # « \\ » et « @ » sont lus différemment selon les bibliothèques et
+    # permettraient de faire passer un site public pour une cible locale.
+    if "\\" in url or any(c.isspace() for c in url):
+        raise TargetError("URL invalide : caractère interdit.")
+
+    try:
+        parsed = urlparse(url)
+        parsed.port
+    except ValueError:
+        raise TargetError("URL invalide.") from None
+    if "@" in parsed.netloc:
+        raise TargetError("Les identifiants dans l’URL ne sont pas acceptés.")
     if parsed.scheme not in ("http", "https"):
         raise TargetError("L'URL doit commencer par http:// ou https://")
     if not parsed.hostname:
@@ -40,4 +51,6 @@ def _is_private(host):
             ip = ipaddress.ip_address(socket.gethostbyname(host))
         except (socket.gaierror, ValueError):
             return False
+    if ip.is_link_local or ip.is_unspecified or ip.is_multicast:
+        return False
     return ip.is_private or ip.is_loopback

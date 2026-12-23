@@ -4,40 +4,38 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}WebScan Lab{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
   <header class="appbar">
     <div class="appbar-inner">
       <a href="{{ url_for('index') }}" class="wordmark">
         <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M8.5 12h7M12 8.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M8.5 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         WebScan Lab
       </a>
-      <span class="env" title="Les scans sont limités aux cibles de laboratoire configurées">
-        <span class="env-dot"></span>Environnement de laboratoire
-      </span>
+      <nav aria-label="Navigation principale">
+        {% for endpoint, label in [('index', 'Analyser'), ('demonstration', 'Démonstration'), ('waf_lab', 'Tester le pare-feu'), ('history', 'Mes analyses')] %}
+          <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
     </div>
   </header>
 
-  <main class="page">
+  <main class="page" id="contenu">
     {% block flashes %}
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for cat, msg in messages %}
-        <div class="notice notice-{{ cat }}" role="alert">{{ msg }}</div>
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="notice notice-{{ category }}" role="alert">{{ message }}</div>
       {% endfor %}
-    {% endwith %}
     {% endblock %}
     {% block content %}{% endblock %}
   </main>
 
   <footer class="footer">
-    <p>Mini-projet P18, Python pour la cybersécurité. À utiliser uniquement sur DVWA, OWASP Juice Shop ou une cible couverte par une autorisation écrite.</p>
+    <p>Un outil d’apprentissage (mini-projet P18). N’analysez que vos propres applications de test, ou celles pour lesquelles vous avez une autorisation écrite.</p>
   </footer>
 </body>
 </html>

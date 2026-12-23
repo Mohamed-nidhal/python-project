@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Rapport · WebScan Lab{% endblock %}
+
+{% block content %}
+<div class="report">
+  <div class="actions no-print">
+    <a href="{{ url_for('index', url=report.target) }}" class="btn">Nouvelle analyse</a>
+    <a href="{{ url_for('download_report', scan_id=scan_id) }}" class="btn btn-primary">Télécharger le rapport HTML</a>
+    <button type="button" class="btn" onclick="window.print()">Imprimer</button>
+  </div>
+  {% include "_report.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Démonstration · WebScan Lab{% endblock %}
+
+{% block content %}
+<div class="report">
+  <section class="card">
+    <h1>Le pare-feu en action</h1>
+    <p class="lede">Nous attaquons deux fois notre site d’entraînement : directement, puis à travers le pare-feu intelligent placé devant lui.</p>
+    <form method="post" action="{{ url_for('demonstration') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-big">{{ 'Relancer la démonstration' if result else 'Lancer la démonstration' }}</button>
+    </form>
+  </section>
+
+  {% if result %}
+    <div class="versus">
+      <div class="card side-bad"><span class="stat-n">{{ result.before }}</span><b>faille(s) exploitable(s) sans pare-feu</b></div>
+      <div class="card {{ 'side-good' if result.after < result.before else 'side-bad' }}"><span class="stat-n">{{ result.after }}</span><b>faille(s) exploitable(s) avec pare-feu</b></div>
+    </div>
+    <p class="center">Le pare-feu a bloqué <b>{{ result.blocked }}</b> requêtes sur {{ result.total }}.</p>
+
+    <section class="card module-report">
+      <h2>Faille par faille</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Faille</th><th>Sans pare-feu</th><th>Avec pare-feu</th></tr></thead>
+        <tbody>{% for f in result.flaws %}
+          <tr><td>{{ f.title }}<br><code class="loc">/{{ f.path }}</code></td>
+            <td><span class="sev-tag sev-élevée">Exploitable</span></td>
+            <td><span class="sev-tag sev-{{ 'faible' if f.stopped else 'élevée' }}">{{ 'Arrêtée' if f.stopped else 'Toujours là' }}</span></td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </section>
+
+    <section class="card module-report">
+      <h2>Pourquoi ces requêtes ont été bloquées</h2>
+      <p class="small">Les passages surlignés sont ceux qui ont le plus pesé dans la décision.</p>
+      {% for e in result.examples %}
+        {% set segments = e.segments %}
+        <div class="example">{% include "_highlight.html" %}<span class="muted small">Probabilité d’attaque : {{ '%.0f %%'|format(e.score * 100) }}</span></div>
+      {% endfor %}
+    </section>
+    <p class="small muted">Un pare-feu réduit le risque mais ne remplace pas la correction du code.</p>
+  {% endif %}
+</div>
+{% endblock %}

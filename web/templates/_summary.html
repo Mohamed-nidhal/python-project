@@ -1,0 +1,22 @@
+{# « En bref » : le résultat en une phrase et la première chose à corriger. #}
+{% set serious = report.counts['critique'] + report.counts['élevée'] %}
+{% set medium = report.counts['moyenne'] + report.counts['faible'] %}
+{% set failed = report.results|selectattr('status', 'equalto', 'error')|list %}
+<div class="brief {{ 'brief-bad' if serious else 'brief-warn' if medium or failed else 'brief-good' }}">
+  {% if serious %}
+    <b>{{ serious }} problème(s) sérieux à corriger en priorité.</b>
+  {% elif failed %}
+    <b>L’analyse est incomplète : certaines vérifications n’ont pas pu se faire.</b>
+  {% elif medium %}
+    <b>Aucun problème sérieux repéré, mais {{ medium }} point(s) à renforcer.</b>
+  {% else %}
+    <b>Aucun problème repéré par les vérifications effectuées.</b>
+  {% endif %}
+  {% set ns = namespace(first=none) %}
+  {% for wanted in ['critique', 'élevée', 'moyenne', 'faible'] %}
+    {% for r in report.results %}{% for f in r.findings %}
+      {% if ns.first is none and f.severity == wanted %}{% set ns.first = f %}{% endif %}
+    {% endfor %}{% endfor %}
+  {% endfor %}
+  {% if ns.first %}<span>Commencez par : {{ ns.first.title }}. {{ ns.first.recommendation }}</span>{% endif %}
+</div>

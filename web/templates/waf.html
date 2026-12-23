@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Pare-feu IA · WebScan Lab{% endblock %}
+
+{% block content %}
+<div class="report">
+  <section class="card">
+    <h1>Tester le pare-feu</h1>
+    <p class="lede">Écrivez une requête, comme le ferait un visiteur. Le pare-feu vous dit s’il la laisse passer, et pourquoi.</p>
+    <form method="post" action="{{ url_for('waf_lab') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="request-line">
+        <select name="method" aria-label="Méthode">
+          {% for m in ['GET', 'POST'] %}<option {% if m == sample.method %}selected{% endif %}>{{ m }}</option>{% endfor %}
+        </select>
+        <input type="text" name="url" id="url" value="{{ sample.url }}" aria-label="Chemin et paramètres" spellcheck="false" required>
+      </div>
+      <div class="field"><label for="body">Corps (POST)</label>
+        <input type="text" name="body" id="body" value="{{ sample.body }}" spellcheck="false"></div>
+      <p class="small">Exemples :
+        {% for label, url in [('Légitime', '/search?q=O%27Brien'), ('Injection SQL', "/user?id=1' UNION SELECT password FROM users--"), ('XSS', '/hello?name=<img src=x onerror=alert(1)>')] %}
+          <button type="button" class="text-btn" data-url="{{ url }}">{{ label }}</button>
+        {% endfor %}
+      </p>
+      <button type="submit" class="btn btn-primary">Analyser la requête</button>
+    </form>
+    {% if verdict %}
+      <div class="verdict {{ 'is-blocked' if verdict.blocked else 'is-allowed' }}" role="status">
+        <b>{{ 'Requête bloquée' if verdict.blocked else 'Requête autorisée' }}</b>
+        <span>Probabilité d’attaque : {{ ('%.1f %%'|format(verdict.score * 100))|replace('.', ',') }}</span>
+      </div>
+      <h3>{{ 'Ce qui a paru suspect' if verdict.blocked else 'Ce que le modèle a regardé de plus près' }}</h3>
+      {% set segments = verdict.segments %}{% include "_highlight.html" %}
+      <p class="small muted">Plus le surlignage est foncé, plus le passage a pesé dans la décision.</p>
+    {% endif %}
+  </section>
+
+  <section class="card module-report">
+    <h2>Performances du modèle</h2>
+    <p class="small">Validation croisée à 5 plis sur {{ metrics.size }} requêtes étiquetées : toutes les variantes d’une charge restent dans le même pli.</p>
+    {% set m = metrics %}
+    {% include "_matrix.html" %}
+    <p class="small muted">Jeu de données synthétique : ces chiffres ne préjugent pas du comportement sur un trafic réel.</p>
+  </section>
+</div>
+
+<script>
+  document.querySelectorAll('[data-url]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('url').value = b.dataset.url;
+    document.querySelector('select[name=method]').value = 'GET';
+    document.getElementById('body').value = '';
+  }));
+</script>
+{% endblock %}
