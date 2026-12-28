@@ -101,7 +101,7 @@ def creer_serveur(port: int = 0) -> ThreadingHTTPServer:
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8081
     srv = creer_serveur(port)
     print(f"Mini-labo vulnerable sur http://127.0.0.1:{port}  (Ctrl+C pour arreter)")
     try:
